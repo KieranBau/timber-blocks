@@ -36,9 +36,9 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @keyframes pop{to{transform:scale(.2);opacity:0}}
 #tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:min(34vw,170px);margin-top:12px}
 .slot{display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
-.p{display:grid;gap:2px;pointer-events:none;transition:transform .08s}.slot.held .p{visibility:hidden}
+.p{display:grid;gap:2px;pointer-events:none}.slot.held .p{visibility:hidden}
 .p.dead{opacity:.35}
-.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:9;display:grid;gap:2px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4))}
+.ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:9;display:grid;gap:2px;will-change:transform;contain:layout paint}.ghost .t{box-shadow:inset 0 -2px 0 rgba(120,80,30,.35),0 6px 8px rgba(0,0,0,.35)}
 .combo{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:36px;font-weight:700;color:var(--accent);text-shadow:0 3px 0 #5a2a10;pointer-events:none;animation:rise .9s forwards}
 @keyframes rise{from{opacity:1}to{opacity:0;transform:translate(-50%,-140%)}}
 #over{position:fixed;inset:0;background:rgba(30,18,10,.7);display:none;align-items:center;justify-content:center;z-index:10}
@@ -73,8 +73,8 @@ function deal(){pieces=[trayPiece(),trayPiece(),trayPiece()];renderTray()}
 function renderTray(){const sz=Math.min(30,Math.floor(slots[0].clientWidth/5.5));slots.forEach((sl,i)=>{sl.innerHTML='';const s=pieces[i];if(!s)return;const el=build(s,sz,'p');if(!anyFit(s))el.classList.add('dead');sl.appendChild(el)})}
 function render(){cells.forEach((d,i)=>{d.className='c'+(grid[i]?' f':'')});document.getElementById('score').textContent=score;document.getElementById('best').textContent=best}
 function cellSize(){return(boardEl.clientWidth-16-2*(N-1))/N}
-function start(e,i){if(drag||!pieces[i])return;e.preventDefault();const s=pieces[i],cs=cellSize(),g=build(s,cs,'ghost');document.body.appendChild(g);
- const[h,w]=dims(s);drag={i,s,g,w,h,cs,lift:Math.max(90,h*cs*.5+70),pos:null};slots[i].classList.add('held');move(e)}
+function start(e,i){if(drag||!pieces[i])return;const s=pieces[i],cs=cellSize(),g=build(s,cs,'ghost');document.body.appendChild(g);
+ const[h,w]=dims(s);drag={i,s,g,w,h,cs,lift:Math.max(90,h*cs*.5+70),pos:null};slots[i].classList.add('held');pend=[e.clientX,e.clientY];frame()}
 let pend=null,lit=[];
 function move(e){if(!drag)return;pend=[e.clientX,e.clientY];if(!drag.raf)drag.raf=requestAnimationFrame(frame)}
 function frame(){if(!drag)return;drag.raf=0;const[x,y]=pend,{g,w,h,cs,lift}=drag,gx=x-w*(cs+2)/2,gy=y-h*(cs+2)-lift+h*cs/2;
@@ -95,7 +95,10 @@ function end(){if(!drag)return;if(drag.raf){cancelAnimationFrame(drag.raf);frame
 function flash(t){const d=document.createElement('div');d.className='combo';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),900)}
 function over(){document.getElementById('final').textContent=score;document.getElementById('nb').textContent=score>=best&&score>0?'New best!':'Best '+best;document.getElementById('over').classList.add('on')}
 function reset(){grid=new Array(N*N).fill(0);score=0;document.getElementById('over').classList.remove('on');render();deal()}
-slots.forEach((sl,i)=>sl.addEventListener('pointerdown',e=>start(e,i)));addEventListener('pointermove',move,{passive:true});addEventListener('pointerup',end);addEventListener('pointercancel',end);addEventListener('resize',renderTray);
+const pt=e=>e.changedTouches?e.changedTouches[0]:e;
+slots.forEach((sl,i)=>{sl.addEventListener('touchstart',e=>{e.preventDefault();start(pt(e),i)},{passive:false});sl.addEventListener('mousedown',e=>start(e,i))});
+addEventListener('touchmove',e=>{if(drag){e.preventDefault();move(pt(e))}},{passive:false});addEventListener('mousemove',move);
+addEventListener('touchend',end);addEventListener('touchcancel',end);addEventListener('mouseup',end);addEventListener('resize',renderTray);
 document.getElementById('restart').onclick=reset;document.getElementById('again').onclick=reset;
 reset();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
