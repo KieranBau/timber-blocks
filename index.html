@@ -27,16 +27,16 @@ header{width:min(100%,520px);display:grid;grid-template-columns:1fr auto 1fr;ali
 button{font:inherit;color:var(--ink);background:#8a5a34;border:0;border-radius:22px;min-width:44px;min-height:44px;padding:0 14px;box-shadow:inset 0 -3px 0 rgba(0,0,0,.3),0 2px 4px rgba(0,0,0,.3);cursor:pointer}
 button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 #restart{justify-self:end}
-.wrap{width:min(100%,520px,62vh);margin-top:10px}
+.wrap{width:min(100%,520px,60vh);margin-top:auto;margin-bottom:max(8px,4vh)}
 #board{aspect-ratio:1;display:grid;grid-template-columns:repeat(10,1fr);gap:2px;padding:8px;background:var(--line);border:8px solid var(--frame);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.45),inset 0 0 0 2px #b4552a}
 .c{background:var(--well);border-radius:3px;position:relative}
 .c.f,.t{background:linear-gradient(160deg,#fbecc9,var(--tile) 45%,var(--tileE));border-radius:4px;box-shadow:inset 0 -2px 0 rgba(120,80,30,.35),inset 0 2px 0 rgba(255,255,255,.5)}
 .c.ok{background:var(--ok)}.c.bad{background:var(--bad)}
 .c.clear{animation:pop .32s ease-in forwards}
 @keyframes pop{to{transform:scale(.2);opacity:0}}
-#tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:min(30vw,150px);margin-top:14px}
-.slot{display:flex;align-items:center;justify-content:center}
-.p{display:grid;gap:2px;touch-action:none;cursor:grab}
+#tray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));height:min(34vw,170px);margin-top:12px}
+.slot{display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.p{display:grid;gap:2px;pointer-events:none;transition:transform .08s}.slot.held .p{visibility:hidden}
 .p.dead{opacity:.35}
 .ghost{position:fixed;left:0;top:0;pointer-events:none;z-index:9;display:grid;gap:2px;filter:drop-shadow(0 8px 10px rgba(0,0,0,.4))}
 .combo{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);font-size:36px;font-weight:700;color:var(--accent);text-shadow:0 3px 0 #5a2a10;pointer-events:none;animation:rise .9s forwards}
@@ -70,15 +70,18 @@ function build(s,size,cls){const[h,w]=dims(s),el=document.createElement('div');e
  s.forEach(([a,b])=>{const t=document.createElement('div');t.className='t';t.style.gridArea=`${a+1}/${b+1}`;el.appendChild(t)});return el}
 function trayPiece(){let s;do{s=S[Math.floor(Math.random()*S.length)]}while(s.length===9&&Math.random()<.5);return s}
 function deal(){pieces=[trayPiece(),trayPiece(),trayPiece()];renderTray()}
-function renderTray(){const sz=Math.min(22,Math.floor(slots[0].clientWidth/6));slots.forEach((sl,i)=>{sl.innerHTML='';const s=pieces[i];if(!s)return;const el=build(s,sz,'p');if(!anyFit(s))el.classList.add('dead');el.addEventListener('pointerdown',e=>start(e,i));sl.appendChild(el)})}
+function renderTray(){const sz=Math.min(30,Math.floor(slots[0].clientWidth/5.5));slots.forEach((sl,i)=>{sl.innerHTML='';const s=pieces[i];if(!s)return;const el=build(s,sz,'p');if(!anyFit(s))el.classList.add('dead');sl.appendChild(el)})}
 function render(){cells.forEach((d,i)=>{d.className='c'+(grid[i]?' f':'')});document.getElementById('score').textContent=score;document.getElementById('best').textContent=best}
 function cellSize(){return(boardEl.clientWidth-16-2*(N-1))/N}
-function start(e,i){e.preventDefault();const s=pieces[i],cs=cellSize(),g=build(s,cs,'ghost');document.body.appendChild(g);
- const[h,w]=dims(s);drag={i,s,g,w,h,cs,lift:Math.max(70,h*cs*.5+50),pos:null};slots[i].firstChild.style.visibility='hidden';move(e)}
-function move(e){if(!drag)return;const{g,w,h,cs,lift}=drag,gx=e.clientX-w*(cs+2)/2,gy=e.clientY-h*(cs+2)-lift+h*cs/2;
- g.style.transform=`translate(${gx}px,${gy}px)`;const b=boardEl.getBoundingClientRect(),c=Math.round((gx-b.left-8)/(cs+2)),r=Math.round((gy-b.top-8)/(cs+2));
- render();drag.pos=null;if(r>-h&&c>-w&&r<N&&c<N){const ok=fits(drag.s,r,c);if(ok)drag.pos=[r,c];drag.s.forEach(([a,b])=>{const rr=r+a,cc=c+b;if(rr>=0&&rr<N&&cc>=0&&cc<N&&!grid[rr*N+cc])cells[rr*N+cc].classList.add(ok?'ok':'bad')})}}
-function end(){if(!drag)return;const{i,s,g,pos}=drag;g.remove();drag=null;
+function start(e,i){if(drag||!pieces[i])return;e.preventDefault();const s=pieces[i],cs=cellSize(),g=build(s,cs,'ghost');document.body.appendChild(g);
+ const[h,w]=dims(s);drag={i,s,g,w,h,cs,lift:Math.max(90,h*cs*.5+70),pos:null};slots[i].classList.add('held');move(e)}
+let pend=null,lit=[];
+function move(e){if(!drag)return;pend=[e.clientX,e.clientY];if(!drag.raf)drag.raf=requestAnimationFrame(frame)}
+function frame(){if(!drag)return;drag.raf=0;const[x,y]=pend,{g,w,h,cs,lift}=drag,gx=x-w*(cs+2)/2,gy=y-h*(cs+2)-lift+h*cs/2;
+ g.style.transform=`translate3d(${gx}px,${gy}px,0)`;const b=boardEl.getBoundingClientRect(),c=Math.round((gx-b.left-8)/(cs+2)),r=Math.round((gy-b.top-8)/(cs+2));
+ lit.forEach(i=>cells[i].classList.remove('ok','bad'));lit=[];drag.pos=null;
+ if(r>-h&&c>-w&&r<N&&c<N){const ok=fits(drag.s,r,c);if(ok)drag.pos=[r,c];drag.s.forEach(([a,bb])=>{const rr=r+a,cc=c+bb;if(rr>=0&&rr<N&&cc>=0&&cc<N&&!grid[rr*N+cc]){const k=rr*N+cc;cells[k].classList.add(ok?'ok':'bad');lit.push(k)}})}}
+function end(){if(!drag)return;if(drag.raf){cancelAnimationFrame(drag.raf);frame()}const{i,s,g,pos}=drag;g.remove();slots[i].classList.remove('held');lit=[];drag=null;
  if(!pos){render();renderTray();return}
  const[r,c]=pos;s.forEach(([a,b])=>grid[(r+a)*N+c+b]=1);score+=s.length;pieces[i]=null;
  const full=new Set();let lines=0;
@@ -92,7 +95,7 @@ function end(){if(!drag)return;const{i,s,g,pos}=drag;g.remove();drag=null;
 function flash(t){const d=document.createElement('div');d.className='combo';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),900)}
 function over(){document.getElementById('final').textContent=score;document.getElementById('nb').textContent=score>=best&&score>0?'New best!':'Best '+best;document.getElementById('over').classList.add('on')}
 function reset(){grid=new Array(N*N).fill(0);score=0;document.getElementById('over').classList.remove('on');render();deal()}
-addEventListener('pointermove',move);addEventListener('pointerup',end);addEventListener('pointercancel',end);addEventListener('resize',renderTray);
+slots.forEach((sl,i)=>sl.addEventListener('pointerdown',e=>start(e,i)));addEventListener('pointermove',move,{passive:true});addEventListener('pointerup',end);addEventListener('pointercancel',end);addEventListener('resize',renderTray);
 document.getElementById('restart').onclick=reset;document.getElementById('again').onclick=reset;
 reset();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
