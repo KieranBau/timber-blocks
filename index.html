@@ -71,7 +71,9 @@ let mode='free',rng=Math.random,daily=ls.get('tb-daily',{});
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function streak(){let n=0;for(let d=DAY;daily[d]!=null;d--)n++;return n}
 function note(){const el=document.getElementById('note');if(mode==='free'){el.textContent='';return}
- el.textContent=daily[DAY]!=null?`Today's score ${daily[DAY]} · practice runs don't count · streak ${streak()}`:'Same pieces for everyone today. First game counts.'}
+ const b=dailyBest(),bt=b?` · daily best ${b.s} (#${b.d})`:'';
+ el.textContent=(daily[DAY]!=null?`Today's score ${daily[DAY]} · practice runs don't count · streak ${streak()}`:'Same pieces for everyone today. First game counts.')+bt}
+function dailyBest(){let r=null;for(const d in daily)if(daily[d]!=null&&(!r||daily[d]>r.s))r={d,s:daily[d]};return r}
 for(let i=0;i<N*N;i++){const d=document.createElement('div');d.className='c';boardEl.appendChild(d);cells.push(d)}
 const dims=s=>[Math.max(...s.map(c=>c[0]))+1,Math.max(...s.map(c=>c[1]))+1];
 const fits=(s,r,c)=>s.every(([a,b])=>r+a>=0&&r+a<N&&c+b>=0&&c+b<N&&!grid[(r+a)*N+c+b]);
@@ -104,7 +106,7 @@ function end(){if(!drag)return;if(drag.raf){cancelAnimationFrame(drag.raf);frame
  if(!pieces.some(p=>p&&anyFit(p)))setTimeout(over,500)}
 function flash(t){const d=document.createElement('div');d.className='combo';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),900)}
 function over(){document.getElementById('final').textContent=score;const nb=document.getElementById('nb'),sh=document.getElementById('share');
- if(mode==='daily'){const first=daily[DAY]==null;if(first){daily[DAY]=score;ls.set('tb-daily',daily)}nb.textContent=first?`Daily #${DAY} done · streak ${streak()}`:`Practice run · today's score ${daily[DAY]}`;sh.classList.remove('hide');note();render()}
+ if(mode==='daily'){const first=daily[DAY]==null;if(first){daily[DAY]=score;ls.set('tb-daily',daily)}nb.textContent=first?`Daily #${DAY} done${dailyBest().d==DAY&&Object.keys(daily).length>1?' · new daily best!':''} · streak ${streak()}`:`Practice run · today's score ${daily[DAY]}`;sh.classList.remove('hide');note();render()}
  else{nb.textContent=score>=best&&score>0?'New best!':'Best '+best;sh.classList.add('hide')}
  document.getElementById('over').classList.add('on')}
 document.getElementById('share').onclick=async e=>{const t=`Timber Blocks Daily #${DAY}: ${daily[DAY]} points 🪵 streak ${streak()}\nkieranbau.github.io/timber-blocks`;
